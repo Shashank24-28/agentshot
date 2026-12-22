@@ -10,7 +10,18 @@ const time = num.min(0).max(86400)
 const model = z.object({ provider: id, modelId: id, reasoningLevel: z.enum(REASONING_LEVELS).optional() }).strict()
 const anchor = z.object({ t0: time, t1: time.optional(), box: z.object({ x: num.min(0).max(1), y: num.min(0).max(1), w: num.positive().max(1), h: num.positive().max(1) }).strict().refine(b => b.x + b.w <= 1.001 && b.y + b.h <= 1.001).optional(), clip: z.object({ id: id.regex(/^[a-z0-9][a-z0-9-]{0,40}$/), element: id.optional() }).strict().optional() }).strict().refine(a => a.t1 === undefined || a.t1 >= a.t0)
 const mix = z.object({ filmDb: num.min(-40).max(12), music: z.object({ src: rel, db: num.min(-40).max(12), duckDb: num.min(0).max(40) }).strict().optional() }).strict()
+// Manual framing and face-camera controls in the chat editor send these too (applyEdit clamps the values).
+const framing = z.object({ fit: z.enum(['contain', 'cover']).optional(), zoom: num.optional(), x: num.optional(), y: num.optional() }).strict()
+const cameraLayout = z.object({
+  shape: z.enum(['circle', 'square', 'rectangle', 'rounded']).optional(),
+  x: num.optional(), y: num.optional(), width: num.optional(), height: num.optional(), border: num.optional(),
+  crop: z.object({ x: num, y: num, w: num, h: num }).strict().nullable().optional(), hidden: z.boolean().optional(), framing: framing.optional(),
+}).strict()
+const voiceover = z.object({ id, src: rel, start: time, in: time, out: time, db: num.min(-40).max(12), muted: z.boolean().optional() }).strict()
 const edit = z.discriminatedUnion('op', [
+  z.object({ op: z.literal('frame'), ids: z.array(id).min(1).max(1000), framing: framing.nullable() }).strict(),
+  z.object({ op: z.literal('camera'), layout: cameraLayout }).strict(),
+  z.object({ op: z.literal('voiceover'), id, track: voiceover.nullable() }).strict(),
   z.object({ op: z.literal('split'), at: time }).strict(),
   z.object({ op: z.literal('cut'), from: time, to: time }).strict(),
   z.object({ op: z.literal('delete'), ids: z.array(id).max(1000) }).strict(),

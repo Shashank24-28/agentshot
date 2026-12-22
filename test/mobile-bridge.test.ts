@@ -326,6 +326,15 @@ it('validates anchors and rejects path-bearing or unknown fields', () => {
   expect(() => mobileArgs('media:thumbnails', ['/project', '../secret.mp4', 8])).toThrow()
 })
 
+it('accepts every timeline edit the editor offers (framing, face camera, voiceovers)', () => {
+  expect(mobileArgs('timeline:edit', ['/p', [{ op: 'frame', ids: ['i1'], framing: { zoom: 1.5, fit: 'cover' } }]])).toHaveLength(2)
+  expect(mobileArgs('timeline:edit', ['/p', [{ op: 'frame', ids: ['i1'], framing: null }]])).toHaveLength(2)
+  expect(mobileArgs('timeline:edit', ['/p', [{ op: 'camera', layout: { shape: 'square', hidden: true, framing: { x: 0.1 } } }]])).toHaveLength(2)
+  expect(mobileArgs('timeline:edit', ['/p', [{ op: 'voiceover', id: 'v1', track: { id: 'v1', src: 'voiceovers/v1.m4a', start: 1, in: 0, out: 2, db: -3 } }]])).toHaveLength(2)
+  expect(mobileArgs('timeline:edit', ['/p', [{ op: 'voiceover', id: 'v1', track: null }]])).toHaveLength(2)
+  expect(() => mobileArgs('timeline:edit', ['/p', [{ op: 'voiceover', id: 'v1', track: { id: 'v1', src: '../secret.m4a', start: 1, in: 0, out: 2, db: -3 } }]])).toThrow()
+})
+
 describe('cloud & home worker extensions', () => {
   it('persists TLS cert, workerSecret and paired devices across restarts when stateFile is set', async () => {
     const root = await mkdtemp(join(tmpdir(), 'agentshot-worker-persist-')); folders.push(root)
